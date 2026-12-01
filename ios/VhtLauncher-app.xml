@@ -34,7 +34,6 @@
             <key>UIDeviceFamily</key>
             <array><string>1</string><string>2</string></array>
             <key>UIRequiresFullScreen</key><true/>
-            <key>UILaunchStoryboardName</key><string>LaunchScreen</string>
             <key>NSAppTransportSecurity</key>
             <dict><key>NSAllowsArbitraryLoads</key><true/><key>NSAllowsLocalNetworking</key><true/></dict>
             <key>NSLocalNetworkUsageDescription</key><string>Kết nối máy chủ game Vua Hải Tặc trên máy tính trong mạng nhà</string>

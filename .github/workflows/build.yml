@@ -14,33 +14,11 @@ env:
   APP_VERSION: "1.0.${{ github.run_number }}"
 
 jobs:
-  storyboard:
-    name: Màn hình khởi động (macOS)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Biên dịch LaunchScreen.storyboard
-        run: |
-          mkdir -p out
-          xcrun ibtool --errors --warnings --output-format human-readable-text \
-            --compile out/LaunchScreen.storyboardc ios/LaunchScreen.storyboard
-          find out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: storyboard
-          path: out
-          retention-days: 3
-
   ipa:
     name: Đóng gói IPA (Windows + AIR SDK)
-    needs: storyboard
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: storyboard
-          path: build
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,6 +38,7 @@ jobs:
           $ns = (($env:AIR_VERSION -split '\.')[0..1]) -join '.'
           $xml = (Get-Content ios/VhtLauncher-app.xml -Raw -Encoding UTF8).Replace('__AIRNS__', $ns).Replace('__VERSION__', $env:APP_VERSION)
           Set-Content -Path build/VhtLauncher-app.xml -Value $xml -Encoding UTF8
+          New-Item -ItemType Directory -Force build | Out-Null
           Copy-Item -Recurse ios/icons build/icons
           Get-ChildItem "$env:AIR_HOME\bin" | Select-Object -ExpandProperty Name
           & "$env:AIR_HOME\bin\amxmlc.bat" -swf-version=44 -default-size 1210 620 -default-frame-rate 30 -default-background-color=0x000000 -output build/VhtLauncher.swf src/VhtLauncher.as
@@ -74,7 +53,7 @@ jobs:
             -storetype pkcs12 -keystore build/sign/fake.p12 -storepass vht-tam-thoi `
             -provisioning-profile build/sign/fake.mobileprovision `
             dist/VuaHaiTac.ipa build/VhtLauncher-app.xml `
-            -C build VhtLauncher.swf icons LaunchScreen.storyboardc
+            -C build VhtLauncher.swf icons
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-Item dist/VuaHaiTac.ipa
 

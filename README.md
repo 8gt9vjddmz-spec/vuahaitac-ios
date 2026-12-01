@@ -12,6 +12,5 @@ Bản mới nhất (chưa ký): https://github.com/8gt9vjddmz-spec/vuahaitac-ios
 
 ## Build
 Mỗi lần đẩy lên nhánh `main`, GitHub Actions sẽ tự build:
-1. macOS: biên dịch `LaunchScreen.storyboard`.
-2. Windows: dùng AIR SDK (HARMAN) biên dịch `src/VhtLauncher.as`, rồi đóng gói `ipa-test-interpreter` bằng chứng chỉ tạm tự ký (`ios/fake-sign.sh`).
-3. Đưa IPA lên Releases với tag `latest`.
+1. Windows: dùng AIR SDK (HARMAN) biên dịch `src/VhtLauncher.as`, rồi đóng gói `ipa-test-interpreter` bằng chứng chỉ tạm tự ký (`ios/fake-sign.sh`).
+2. Đưa IPA lên Releases với tag `latest`.

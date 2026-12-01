@@ -40,7 +40,7 @@ import flash.utils.getTimer;
 
 [SWF(width="1210", height="620", frameRate="30", backgroundColor="#000000")]
 public class VhtLauncher extends Sprite {
-    public static const VERSION:String = "1.0.1";
+    public static const VERSION:String = "1.0.2";
     public static const TAILSCALE:String = "100.70.159.45:8643";
     public static const LAN:String = "192.168.1.13:8643";
     private static const VARIANTS:Array = ["ios", "ios4", "goc"];
@@ -368,6 +368,8 @@ public class VhtLauncher extends Sprite {
         fv.host = serverHost();
         fv.port = serverPort();
         fv.pid = sid;
+        VhtIOS.base = origin() + "/ios/T9NuoYa/";
+        VhtIOS.log = log;
         var s:String = "";
         for (var k2:String in fv) if (k2 != "pid") s += k2 + "=" + fv[k2] + "; ";
         log("flashvars", s);
@@ -457,8 +459,13 @@ public class VhtLauncher extends Sprite {
     // ------------------------------------------------------------------ lỗi + nhật ký gửi về PC (/kiemtra)
     private function onUncaught(e:UncaughtErrorEvent):void {
         var msg:String;
-        if (e.error is Error) msg = Error(e.error).getStackTrace() || Error(e.error).message;
-        else if (e.error is ErrorEvent) msg = ErrorEvent(e.error).text;
+        var er:Error = e.error as Error;
+        var ev:ErrorEvent = e.error as ErrorEvent;
+        if (er) {
+            var st:String = null;
+            try { st = er.getStackTrace(); } catch (x:Error) {}
+            msg = er.errorID + " " + er.name + ": " + er.message + (st ? "\n" + st : "");
+        } else if (ev) msg = ev.type + " " + ev.errorID + ": " + ev.text;
         else msg = String(e.error);
         errCount++;
         if (errCount <= 30) log("loi_game", msg);

@@ -24,6 +24,8 @@ public class VhtIOS {
     public static var log:Function = null;
     public static var swfCount:int = 0;
     private static var pending:Dictionary = new Dictionary();
+    // Loader -> URLLoader đang tải (Loader.load gọi lại thì huỷ lượt cũ, giống Flash)
+    private static var byLoader:Dictionary = new Dictionary(true);
 
     public static function vhtLoad1(obj:*, a:*):* {
         fixUrl(a);
@@ -50,6 +52,7 @@ public class VhtIOS {
         if (!u || u.indexOf("://") > 0 || u.indexOf("app:") == 0 || u.indexOf("app-storage:") == 0 || u.indexOf("data:") == 0) return;
         if (u.charAt(0) == "/") {
             var p:int = base.indexOf("/", base.indexOf("://") + 3);
+            if (u.indexOf("/T9NuoYa/") == 0) u = "/ios" + u;   // giống bản web: luôn đi đường của app
             r.url = (p > 0 ? base.substr(0, p) : base) + u;
         } else {
             if (u.indexOf("./") == 0) u = u.substr(2);
@@ -71,27 +74,37 @@ public class VhtIOS {
 
     private static function loadSwf(ld:Loader, req:URLRequest, ctx:LoaderContext):void {
         var li:LoaderInfo = ld.contentLoaderInfo;
+        var old:URLLoader = byLoader[ld] as URLLoader;
+        if (old) {
+            delete pending[old];
+            try { old.close(); } catch (e0:Error) {}
+        }
         var ul:URLLoader = new URLLoader();
         ul.dataFormat = URLLoaderDataFormat.BINARY;
         pending[ul] = ld;
-        var done:Function = function():void {
+        byLoader[ld] = ul;
+        var done:Function = function():Boolean {
+            var mine:Boolean = (byLoader[ld] === ul);
+            if (mine) delete byLoader[ld];
             delete pending[ul];
+            return mine;
         };
         ul.addEventListener(ProgressEvent.PROGRESS, function(e:ProgressEvent):void {
+            if (byLoader[ld] !== ul) return;
             try { li.dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, e.bytesLoaded, e.bytesTotal)); } catch (err:Error) {}
         });
         ul.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void {
-            done();
+            if (!done()) return;
             if (log != null) log("swf_loi", req.url + " " + e.text);
             try { li.dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, e.text)); } catch (err:Error) {}
         });
         ul.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function(e:SecurityErrorEvent):void {
-            done();
+            if (!done()) return;
             if (log != null) log("swf_loi", req.url + " " + e.text);
             try { li.dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, e.text)); } catch (err:Error) {}
         });
         ul.addEventListener(Event.COMPLETE, function(e:Event):void {
-            done();
+            if (!done()) return;   // Loader đã được gọi load() lần khác -> bỏ kết quả cũ
             var dom:ApplicationDomain = (ctx && ctx.applicationDomain) ? ctx.applicationDomain : new ApplicationDomain(ApplicationDomain.currentDomain);
             var c:LoaderContext = new LoaderContext(false, dom);
             c.allowCodeImport = true;

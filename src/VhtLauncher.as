@@ -43,14 +43,13 @@ import flash.system.System;
 
 [SWF(width="1210", height="620", frameRate="30", backgroundColor="#000000")]
 public class VhtLauncher extends Sprite {
-    public static const VERSION:String = "1.0.4";
+    public static const VERSION:String = "1.0.5";
     public static const TAILSCALE:String = "100.70.159.45:8643";
     public static const LAN:String = "192.168.1.13:8643";
-    private static const VARIANTS:Array = ["ios", "ios4", "goc"];
+    private static const VARIANTS:Array = ["ios", "ios4"];
     private static const VARIANT_NAME:Object = {
         ios: "Bản 2 (khuyên dùng)",
-        ios4: "Bản 4 (đọc XML khi cần)",
-        goc: "Bản gốc (không vá)"
+        ios4: "Bản 4 (đọc XML khi cần)"
     };
 
     private var so:SharedObject;
@@ -71,6 +70,11 @@ public class VhtLauncher extends Sprite {
     private var t0:int;
     private var errBox:TextField;
     private var errCount:int = 0;
+    private var nhipTimer:Timer;
+    private var errShownAt:int = 0;
+    private var logPending:Array = [];
+    private var frames:int = 0;
+    private var framesAt:int = 0;
 
     public function VhtLauncher() {
         if (stage) init(null); else addEventListener(Event.ADDED_TO_STAGE, init);
@@ -471,14 +475,19 @@ public class VhtLauncher extends Sprite {
         addEventListener(Event.ENTER_FRAME, keepScale);
         try { VhtTouch.install(stage, log); } catch (et:Error) { log("loi_cham", et.message); }
         log("game_chay", "ms=" + (getTimer() - t0));
-        var nhip:Timer = new Timer(30000, 20);
-        nhip.addEventListener(TimerEvent.TIMER, function(te:TimerEvent):void {
-            log("nhip", "s=" + int((getTimer() - t0) / 1000) + " mb=" + int(System.totalMemory / 1048576) + " swf=" + VhtIOS.swfCount + " link=" + VhtTouch.linkFix + " dup=" + VhtTouch.doubleFix + " loi=" + errCount + " fps=" + stage.frameRate);
+        framesAt = getTimer(); frames = 0;
+        nhipTimer = new Timer(30000, 20);
+        nhipTimer.addEventListener(TimerEvent.TIMER, function(te:TimerEvent):void {
+            var now:int = getTimer();
+            var fps:Number = frames * 1000 / Math.max(1, now - framesAt);
+            frames = 0; framesAt = now;
+            log("nhip", "s=" + int((now - t0) / 1000) + " mb=" + int(System.totalMemory / 1048576) + " swf=" + VhtIOS.swfCount + " link=" + VhtTouch.linkFix + " dup=" + VhtTouch.doubleFix + " loi=" + errCount + " fps=" + fps.toFixed(1));
         });
-        nhip.start();
+        nhipTimer.start();
     }
 
     private function keepScale(e:Event = null):void {
+        if (e) frames++;
         if (stage.scaleMode != StageScaleMode.SHOW_ALL) stage.scaleMode = StageScaleMode.SHOW_ALL;
         if (stage.align != "") stage.align = "";
     }
@@ -522,14 +531,15 @@ public class VhtLauncher extends Sprite {
         }
         errBox.text = msg;
         addChild(errBox);
-        var shown:int = getTimer();
-        var hide:Function = function(ev:Event):void {
-            if (getTimer() - shown > 8000) {
-                errBox.removeEventListener(Event.ENTER_FRAME, hide);
-                if (errBox.parent) errBox.parent.removeChild(errBox);
-            }
-        };
-        errBox.addEventListener(Event.ENTER_FRAME, hide);
+        errShownAt = getTimer();
+        if (!errBox.hasEventListener(Event.ENTER_FRAME)) errBox.addEventListener(Event.ENTER_FRAME, hideErr);
+    }
+
+    private function hideErr(ev:Event):void {
+        if (getTimer() - errShownAt > 8000) {
+            errBox.removeEventListener(Event.ENTER_FRAME, hideErr);
+            if (errBox.parent) errBox.parent.removeChild(errBox);
+        }
     }
 
     private function log(loai:String, msg:String):void {
@@ -545,8 +555,14 @@ public class VhtLauncher extends Sprite {
             req.contentType = "application/json";
             req.data = JSON.stringify(o);
             var ul:URLLoader = new URLLoader();
-            ul.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void {});
-            ul.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function(e:SecurityErrorEvent):void {});
+            var bo:Function = function(e:Event):void {
+                var i:int = logPending.indexOf(ul);
+                if (i >= 0) logPending.splice(i, 1);
+            };
+            ul.addEventListener(Event.COMPLETE, bo);
+            ul.addEventListener(IOErrorEvent.IO_ERROR, bo);
+            ul.addEventListener(SecurityErrorEvent.SECURITY_ERROR, bo);
+            if (logPending.length < 50) logPending.push(ul);   // giữ tham chiếu tới khi gửi xong
             ul.load(req);
         } catch (err:Error) {}
     }

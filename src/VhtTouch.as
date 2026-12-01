@@ -15,6 +15,7 @@ import flash.text.TextField;
 import flash.text.TextFormat;
 import flash.utils.getQualifiedClassName;
 import flash.utils.getTimer;
+import flash.utils.setTimeout;
 
 public class VhtTouch {
     private static var stage:Stage;
@@ -40,6 +41,7 @@ public class VhtTouch {
 
     private static function onDown(e:MouseEvent):void {
         nativeLink = false;
+        nativeDouble = false;
     }
 
     private static function onLink(e:TextEvent):void {
@@ -63,7 +65,7 @@ public class VhtTouch {
                     var f:TextFormat = tf.getTextFormat(i, i + 1);
                     if (f && f.url && f.url.indexOf("event:") == 0) {
                         pendingLink = { tf: tf, text: f.url.substr(6) };
-                        stage.addEventListener(Event.ENTER_FRAME, flushLink);
+                        setTimeout(flushLink, 150);
                     }
                 }
             } catch (err:Error) {}
@@ -72,9 +74,8 @@ public class VhtTouch {
         var now:int = getTimer();
         var dbl:InteractiveObject = findDoubleTarget(t);
         if (dbl && lastClickTarget == dbl && now - lastClickTime < 450) {
-            nativeDouble = false;
             pendingDouble = { target: e.target, x: e.localX, y: e.localY, dbl: dbl };
-            stage.addEventListener(Event.ENTER_FRAME, flushDouble);
+            setTimeout(flushDouble, 150);
             lastClickTarget = null;
         } else {
             lastClickTarget = dbl;
@@ -91,8 +92,7 @@ public class VhtTouch {
         return null;
     }
 
-    private static function flushLink(e:Event):void {
-        stage.removeEventListener(Event.ENTER_FRAME, flushLink);
+    private static function flushLink():void {
         var p:Object = pendingLink; pendingLink = null;
         if (!p || nativeLink) return;
         linkFix++;
@@ -101,8 +101,7 @@ public class VhtTouch {
         synthetic = false;
     }
 
-    private static function flushDouble(e:Event):void {
-        stage.removeEventListener(Event.ENTER_FRAME, flushDouble);
+    private static function flushDouble():void {
         var p:Object = pendingDouble; pendingDouble = null;
         if (!p || nativeDouble) return;
         doubleFix++;

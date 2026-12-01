@@ -35,7 +35,7 @@
             <array><string>1</string><string>2</string></array>
             <key>UIRequiresFullScreen</key><true/>
             <key>NSAppTransportSecurity</key>
-            <dict><key>NSAllowsArbitraryLoads</key><true/><key>NSAllowsLocalNetworking</key><true/></dict>
+            <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
             <key>NSLocalNetworkUsageDescription</key><string>Kết nối máy chủ game Vua Hải Tặc trên máy tính trong mạng nhà</string>
             <key>ITSAppUsesNonExemptEncryption</key><false/>
         ]]></InfoAdditions>

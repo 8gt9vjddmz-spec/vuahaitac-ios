@@ -40,9 +40,9 @@ import flash.utils.getTimer;
 
 [SWF(width="1210", height="620", frameRate="30", backgroundColor="#000000")]
 public class VhtLauncher extends Sprite {
-    public static const VERSION:String = "1.0.0";
+    public static const VERSION:String = "1.0.1";
     public static const TAILSCALE:String = "100.70.159.45:8643";
-    public static const LAN:String = "192.168.1.6:8643";
+    public static const LAN:String = "192.168.1.13:8643";
     private static const VARIANTS:Array = ["ios", "ios4", "goc"];
     private static const VARIANT_NAME:Object = {
         ios: "Bản 2 (khuyên dùng)",
@@ -276,7 +276,7 @@ public class VhtLauncher extends Sprite {
     private function onWebError(e:ErrorEvent):void {
         var where:String = web ? web.location : "";
         closeWeb();
-        showMenu("Không mở được trang đăng nhập (" + e.text + ").\nKiểm tra: PC đang chạy [8b], địa chỉ máy chủ đúng, điện thoại đã bật Tailscale (nếu ở ngoài).\n" + where);
+        showMenu("Không mở được trang đăng nhập " + origin() + " (" + e.errorID + " " + e.text + ").\nKiểm tra: PC đang chạy [8b], địa chỉ máy chủ đúng, điện thoại đã bật Tailscale (nếu ở ngoài).\n" + where);
     }
 
     private function onWebLocation(e:LocationChangeEvent):void {

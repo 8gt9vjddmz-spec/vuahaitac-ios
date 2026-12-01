@@ -57,13 +57,16 @@ public class VhtIOS {
         }
     }
 
+    // .swf và ảnh: tải bằng URLLoader rồi loadBytes -> nội dung nằm trong application sandbox
+    // (lớp trong SWF dùng được, ảnh vẽ/đọc điểm ảnh không bị chặn khác miền)
     private static function isSwf(u:String):Boolean {
         if (!u) return false;
         var q:int = u.indexOf("?");
         if (q >= 0) u = u.substr(0, q);
         q = u.indexOf("#");
         if (q >= 0) u = u.substr(0, q);
-        return u.toLowerCase().substr(-4) == ".swf";
+        u = u.toLowerCase();
+        return u.substr(-4) == ".swf" || u.substr(-4) == ".png" || u.substr(-4) == ".jpg" || u.substr(-5) == ".jpeg" || u.substr(-4) == ".gif";
     }
 
     private static function loadSwf(ld:Loader, req:URLRequest, ctx:LoaderContext):void {

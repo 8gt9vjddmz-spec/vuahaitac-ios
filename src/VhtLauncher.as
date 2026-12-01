@@ -37,10 +37,13 @@ import flash.text.TextFormat;
 import flash.text.TextFormatAlign;
 import flash.utils.ByteArray;
 import flash.utils.getTimer;
+import flash.utils.Timer;
+import flash.events.TimerEvent;
+import flash.system.System;
 
 [SWF(width="1210", height="620", frameRate="30", backgroundColor="#000000")]
 public class VhtLauncher extends Sprite {
-    public static const VERSION:String = "1.0.2";
+    public static const VERSION:String = "1.0.3";
     public static const TAILSCALE:String = "100.70.159.45:8643";
     public static const LAN:String = "192.168.1.13:8643";
     private static const VARIANTS:Array = ["ios", "ios4", "goc"];
@@ -59,6 +62,7 @@ public class VhtLauncher extends Sprite {
     private var web:StageWebView;
     private var webBar:Sprite;
     private var mainLoader:Loader;
+    private var dlibLoader:Loader;
     private var fv:Object;
     private var tipsXml:XML;
     private var game:DisplayObject;
@@ -381,10 +385,34 @@ public class VhtLauncher extends Sprite {
         ul.dataFormat = URLLoaderDataFormat.TEXT;
         ul.addEventListener(Event.COMPLETE, function(e:Event):void {
             try { tipsXml = new XML(String(ul.data)); } catch (err:Error) { tipsXml = <root/>; }
-            loadMain();
+            loadDLib();
         });
-        ul.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void { tipsXml = <root/>; loadMain(); });
+        ul.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void { tipsXml = <root/>; loadDLib(); });
         ul.load(new URLRequest(String(fv.configURL)));
+    }
+
+    // Giống loading.swf gốc (LoadingMain): nạp assets/loading/DLib.swf vào cùng miền lớp trước Main.swf.
+    // Main.swf cần lớp DLoader trong DLib (XmlReader.initData gọi getDefinition('DLoader')).
+    private function loadDLib():void {
+        setStatus("Đang tải thư viện game…");
+        var url:String = origin() + "/ios/T9NuoYa/assets/loading/DLib.swf";
+        var ul:URLLoader = new URLLoader();
+        ul.dataFormat = URLLoaderDataFormat.BINARY;
+        ul.addEventListener(Event.COMPLETE, function(e:Event):void {
+            var ctx:LoaderContext = new LoaderContext(false, ApplicationDomain.currentDomain);
+            ctx.allowCodeImport = true;
+            dlibLoader = new Loader();
+            dlibLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, function(e2:Event):void {
+                var ok:Boolean = ApplicationDomain.currentDomain.hasDefinition("DLoader");
+                log("dlib", "DLoader=" + ok);
+                if (!ok) { fail("DLib.swf thiếu lớp DLoader"); return; }
+                loadMain();
+            });
+            dlibLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, function(e3:IOErrorEvent):void { fail("Lỗi nạp DLib.swf: " + e3.text); });
+            try { dlibLoader.loadBytes(ul.data as ByteArray, ctx); } catch (err:Error) { fail("Không nạp được DLib.swf: " + err.message); }
+        });
+        ul.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void { fail("Lỗi tải DLib.swf: " + e.text); });
+        ul.load(new URLRequest(url));
     }
 
     private function loadMain():void {
@@ -431,10 +459,10 @@ public class VhtLauncher extends Sprite {
         try {
             m = new C();
             m.setLoadingParams(fv);
+            m.setTipsXML(tipsXml);
             game = DisplayObject(m);
             addChild(game);
             keepScale();
-            m.setTipsXML(tipsXml);
         } catch (err2:Error) {
             log("loi_khoi_dong", err2.getStackTrace() || err2.message);
             showErr("Lỗi khởi động game: " + err2.message);
@@ -442,6 +470,11 @@ public class VhtLauncher extends Sprite {
         keepScale();
         addEventListener(Event.ENTER_FRAME, keepScale);
         log("game_chay", "ms=" + (getTimer() - t0));
+        var nhip:Timer = new Timer(30000, 20);
+        nhip.addEventListener(TimerEvent.TIMER, function(te:TimerEvent):void {
+            log("nhip", "s=" + int((getTimer() - t0) / 1000) + " mb=" + int(System.totalMemory / 1048576) + " swf=" + VhtIOS.swfCount + " loi=" + errCount + " fps=" + stage.frameRate);
+        });
+        nhip.start();
     }
 
     private function keepScale(e:Event = null):void {

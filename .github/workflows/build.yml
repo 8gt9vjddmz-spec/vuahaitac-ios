@@ -41,7 +41,7 @@ jobs:
           New-Item -ItemType Directory -Force build | Out-Null
           Copy-Item -Recurse ios/icons build/icons
           Get-ChildItem "$env:AIR_HOME\bin" | Select-Object -ExpandProperty Name
-          & "$env:AIR_HOME\bin\amxmlc.bat" -swf-version=44 -default-size 1210 620 -default-frame-rate 30 -default-background-color=0x000000 -output build/VhtLauncher.swf src/VhtLauncher.as
+          & "$env:AIR_HOME\bin\amxmlc.bat" -swf-version=44 -default-size 1210 620 -default-frame-rate 30 -default-background-color=0x000000 -default-script-limits 1000 600 -output build/VhtLauncher.swf src/VhtLauncher.as
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-Item build/VhtLauncher.swf
 

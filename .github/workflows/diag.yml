@@ -34,9 +34,15 @@ jobs:
         shell: bash
         run: |
           set +e +o pipefail
-          cd /tmp/adt
-          for c in $(find . -iname "*provision*.class" | head -8); do
-            d=$(echo "$c" | cut -d/ -f2); rel=${c#./$d/}; cn=${rel%.class}; cn=${cn//\//.}
-            echo "================ $d $cn"
-            javap -c -p -classpath "$d" "$cn" 2>&1 | grep -v "^\s*$" | head -500
-          done
+          cd /tmp/adt/adt.jar
+          javap -c -p -constants -classpath . com.adobe.air.ipa.IPAPackager > /tmp/ipap.txt 2>&1
+          wc -l /tmp/ipap.txt
+          python - <<'PY'
+          import re
+          t=open('/tmp/ipap.txt',encoding='utf-8',errors='replace').read()
+          blocks=re.split(r'\n(?=  \S[^\n]*\(.*\);?\n)', t)
+          for b in blocks:
+              if re.search(r'(?i)provision|mobileprovision|CMS|PKCS7|plist', b):
+                  print(b[:6000]); print('-----')
+          PY
+          echo "== resource keys"; grep -rao "[A-Za-z_.]*[Pp]rovision[A-Za-z_.]*" . | sort | uniq -c | sort -rn | head -40

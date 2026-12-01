@@ -18,21 +18,25 @@ jobs:
         with:
           air-version: "51.1.3.8"
           accept-license: true
-      - name: Tim ma kiem tra provisioning profile trong adt.jar
+      - name: Tim ma kiem tra provisioning profile
         shell: bash
         run: |
-          ls "$AIR_HOME/lib" | head -50
-          mkdir -p /tmp/adt && cd /tmp/adt && unzip -q -o "$AIR_HOME/lib/adt.jar"
-          echo "== chuoi"; grep -rIl "Unable to open provisioning profile" . | head
-          grep -rIh "Unable to open provisioning profile" . | head
-          echo "== lop Provision"; find . -iname "*provision*" | head -20
-          echo "== lop chua tu khoa"; grep -rl --include=*.class -i "mobileprovision\|ProvisioningProfile" . | head -20
+          set +e +o pipefail
+          ls "$AIR_HOME/lib"
+          mkdir -p /tmp/adt
+          for j in "$AIR_HOME"/lib/*.jar; do mkdir -p "/tmp/adt/$(basename $j)"; (cd "/tmp/adt/$(basename $j)" && unzip -q -o "$j"); done
+          cd /tmp/adt
+          echo "== file co chu 'provisioning profile'"; grep -ril "open provisioning" . | head -20
+          echo "== dong"; grep -rih "open provisioning" . | head -10
+          echo "== lop Provision"; find . -iname "*provision*" | head -30
+          echo "== lop dung mobileprovision"; grep -rli --include=*.class "mobileprovision" . | head -20
       - name: javap
         shell: bash
         run: |
+          set +e +o pipefail
           cd /tmp/adt
-          for c in $(find . -iname "*provision*.class" | head -6); do
-            cn=${c#./}; cn=${cn%.class}; cn=${cn//\//.}
-            echo "================ $cn"
-            javap -c -p -classpath . "$cn" | grep -v "^\s*$" | head -400
+          for c in $(find . -iname "*provision*.class" | head -8); do
+            d=$(echo "$c" | cut -d/ -f2); rel=${c#./$d/}; cn=${rel%.class}; cn=${cn//\//.}
+            echo "================ $d $cn"
+            javap -c -p -classpath "$d" "$cn" 2>&1 | grep -v "^\s*$" | head -500
           done

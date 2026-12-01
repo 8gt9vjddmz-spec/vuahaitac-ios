@@ -35,14 +35,7 @@ jobs:
         run: |
           set +e +o pipefail
           cd /tmp/adt/adt.jar
-          javap -c -p -constants -classpath . com.adobe.air.ipa.IPAPackager > /tmp/ipap.txt 2>&1
-          wc -l /tmp/ipap.txt
-          python - <<'PY'
-          import re
-          t=open('/tmp/ipap.txt',encoding='utf-8',errors='replace').read()
-          blocks=re.split(r'\n(?=  \S[^\n]*\(.*\);?\n)', t)
-          for b in blocks:
-              if re.search(r'(?i)provision|mobileprovision|CMS|PKCS7|plist', b):
-                  print(b[:6000]); print('-----')
-          PY
-          echo "== resource keys"; grep -rao "[A-Za-z_.]*[Pp]rovision[A-Za-z_.]*" . | sort | uniq -c | sort -rn | head -40
+          for c in com.adobe.air.ipa.IPAPackager com.adobe.air.ipa.IPAOutputStream; do echo "@@@@ $c"; javap -c -p -constants -classpath . $c 2>&1; done
+          echo "@@@@ RES"; find . -name "*.properties" | head -30
+          grep -rl "rovisioning" --include=*.properties . | head
+          grep -rh "rovisioning" --include=*.properties . | head -40

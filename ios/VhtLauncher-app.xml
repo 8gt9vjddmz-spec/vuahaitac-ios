@@ -33,12 +33,7 @@
         <InfoAdditions><![CDATA[
             <key>UIDeviceFamily</key>
             <array><string>1</string><string>2</string></array>
-            <key>UIStatusBarHidden</key><true/>
             <key>UIRequiresFullScreen</key><true/>
-            <key>UISupportedInterfaceOrientations</key>
-            <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-            <key>UISupportedInterfaceOrientations~ipad</key>
-            <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
             <key>UILaunchStoryboardName</key><string>LaunchScreen</string>
             <key>NSAppTransportSecurity</key>
             <dict><key>NSAllowsArbitraryLoads</key><true/><key>NSAllowsLocalNetworking</key><true/></dict>

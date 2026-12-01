@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<application xmlns="http://ns.adobe.com/air/application/__AIRNS__">
+    <id>com.loulx.vuahaitac</id>
+    <filename>VuaHaiTac</filename>
+    <name>Vua Hải Tặc</name>
+    <versionNumber>__VERSION__</versionNumber>
+    <initialWindow>
+        <content>VhtLauncher.swf</content>
+        <aspectRatio>landscape</aspectRatio>
+        <autoOrients>true</autoOrients>
+        <fullScreen>true</fullScreen>
+        <renderMode>gpu</renderMode>
+        <softKeyboardBehavior>pan</softKeyboardBehavior>
+        <visible>true</visible>
+    </initialWindow>
+    <icon>
+        <image29x29>icons/icon29.png</image29x29>
+        <image40x40>icons/icon40.png</image40x40>
+        <image57x57>icons/icon57.png</image57x57>
+        <image58x58>icons/icon58.png</image58x58>
+        <image60x60>icons/icon60.png</image60x60>
+        <image76x76>icons/icon76.png</image76x76>
+        <image80x80>icons/icon80.png</image80x80>
+        <image87x87>icons/icon87.png</image87x87>
+        <image114x114>icons/icon114.png</image114x114>
+        <image120x120>icons/icon120.png</image120x120>
+        <image152x152>icons/icon152.png</image152x152>
+        <image167x167>icons/icon167.png</image167x167>
+        <image180x180>icons/icon180.png</image180x180>
+        <image1024x1024>icons/icon1024.png</image1024x1024>
+    </icon>
+    <iPhone>
+        <InfoAdditions><![CDATA[
+            <key>UIDeviceFamily</key>
+            <array><string>1</string><string>2</string></array>
+            <key>UIStatusBarHidden</key><true/>
+            <key>UIRequiresFullScreen</key><true/>
+            <key>UISupportedInterfaceOrientations</key>
+            <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+            <key>UISupportedInterfaceOrientations~ipad</key>
+            <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+            <key>UILaunchStoryboardName</key><string>LaunchScreen</string>
+            <key>NSAppTransportSecurity</key>
+            <dict><key>NSAllowsArbitraryLoads</key><true/><key>NSAllowsLocalNetworking</key><true/></dict>
+            <key>NSLocalNetworkUsageDescription</key><string>Kết nối máy chủ game Vua Hải Tặc trên máy tính trong mạng nhà</string>
+            <key>ITSAppUsesNonExemptEncryption</key><false/>
+        ]]></InfoAdditions>
+        <requestedDisplayResolution>high</requestedDisplayResolution>
+    </iPhone>
+</application>

@@ -1,0 +1,101 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  AIR_VERSION: "51.1.3.8"
+  APP_VERSION: "1.0.${{ github.run_number }}"
+
+jobs:
+  storyboard:
+    name: Màn hình khởi động (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Biên dịch LaunchScreen.storyboard
+        run: |
+          mkdir -p out
+          xcrun ibtool --errors --warnings --output-format human-readable-text \
+            --compile out/LaunchScreen.storyboardc ios/LaunchScreen.storyboard
+          find out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storyboard
+          path: out
+          retention-days: 3
+
+  ipa:
+    name: Đóng gói IPA (Windows + AIR SDK)
+    needs: storyboard
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: storyboard
+          path: build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: joshtynjala/setup-adobe-air-action@v2
+        with:
+          air-version: ${{ env.AIR_VERSION }}
+          accept-license: true
+
+      - name: Chứng chỉ tạm (tự ký)
+        shell: bash
+        run: bash ios/fake-sign.sh build/sign
+
+      - name: Biên dịch vỏ (VhtLauncher.swf)
+        shell: pwsh
+        run: |
+          $ns = (($env:AIR_VERSION -split '\.')[0..1]) -join '.'
+          $xml = (Get-Content ios/VhtLauncher-app.xml -Raw -Encoding UTF8).Replace('__AIRNS__', $ns).Replace('__VERSION__', $env:APP_VERSION)
+          Set-Content -Path build/VhtLauncher-app.xml -Value $xml -Encoding UTF8
+          Copy-Item -Recurse ios/icons build/icons
+          Get-ChildItem "$env:AIR_HOME\bin" | Select-Object -ExpandProperty Name
+          & "$env:AIR_HOME\bin\amxmlc.bat" -swf-version=44 -default-size 1210 620 -default-frame-rate 30 -default-background-color=0x000000 -output build/VhtLauncher.swf src/VhtLauncher.as
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item build/VhtLauncher.swf
+
+      - name: Đóng gói IPA (chế độ thông dịch)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "$env:AIR_HOME\bin\adt.bat" -package -target ipa-test-interpreter `
+            -storetype pkcs12 -keystore build/sign/fake.p12 -storepass vht-tam-thoi `
+            -provisioning-profile build/sign/fake.mobileprovision `
+            dist/VuaHaiTac.ipa build/VhtLauncher-app.xml `
+            -C build VhtLauncher.swf icons LaunchScreen.storyboardc
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item dist/VuaHaiTac.ipa
+
+      - name: Kiểm tra nội dung IPA
+        shell: pwsh
+        run: |
+          python -c "import zipfile,plistlib,sys; z=zipfile.ZipFile('dist/VuaHaiTac.ipa'); n=z.namelist(); print(len(n),'file'); [print(x, z.getinfo(x).file_size) for x in n if x.count('/')<=3]; p=[x for x in n if x.endswith('.app/Info.plist')][0]; d=plistlib.loads(z.read(p)); [print(k,'=',d.get(k)) for k in ['CFBundleIdentifier','CFBundleExecutable','CFBundleShortVersionString','MinimumOSVersion','UILaunchStoryboardName','UIDeviceFamily','CFBundleIconFiles','NSAppTransportSecurity']]"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VuaHaiTac-IPA-chua-ky
+          path: dist/VuaHaiTac.ipa
+          retention-days: 30
+
+      - name: Đưa lên Releases (link tải thẳng cho iPhone)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest dist/VuaHaiTac.ipa \
+            --title "Vua Hải Tặc ${APP_VERSION}" \
+            --notes "IPA chưa ký (ký lại bằng ESign rồi cài). Bản ${APP_VERSION}, commit ${GITHUB_SHA::7}." \
+            --target "${GITHUB_SHA}" --latest

@@ -43,7 +43,7 @@ import flash.system.System;
 
 [SWF(width="1210", height="620", frameRate="30", backgroundColor="#000000")]
 public class VhtLauncher extends Sprite {
-    public static const VERSION:String = "1.0.3";
+    public static const VERSION:String = "1.0.4";
     public static const TAILSCALE:String = "100.70.159.45:8643";
     public static const LAN:String = "192.168.1.13:8643";
     private static const VARIANTS:Array = ["ios", "ios4", "goc"];
@@ -469,10 +469,11 @@ public class VhtLauncher extends Sprite {
         }
         keepScale();
         addEventListener(Event.ENTER_FRAME, keepScale);
+        try { VhtTouch.install(stage, log); } catch (et:Error) { log("loi_cham", et.message); }
         log("game_chay", "ms=" + (getTimer() - t0));
         var nhip:Timer = new Timer(30000, 20);
         nhip.addEventListener(TimerEvent.TIMER, function(te:TimerEvent):void {
-            log("nhip", "s=" + int((getTimer() - t0) / 1000) + " mb=" + int(System.totalMemory / 1048576) + " swf=" + VhtIOS.swfCount + " loi=" + errCount + " fps=" + stage.frameRate);
+            log("nhip", "s=" + int((getTimer() - t0) / 1000) + " mb=" + int(System.totalMemory / 1048576) + " swf=" + VhtIOS.swfCount + " link=" + VhtTouch.linkFix + " dup=" + VhtTouch.doubleFix + " loi=" + errCount + " fps=" + stage.frameRate);
         });
         nhip.start();
     }
